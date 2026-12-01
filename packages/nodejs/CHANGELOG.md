@@ -1,5 +1,11 @@
 # @viron/nodejs
 
+## 2.6.6
+
+### Patch Changes
+
+- Ensure only one first admin user is created when sign-in requests arrive concurrently
+
 ## 2.6.5
 
 ### Patch Changes

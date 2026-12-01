@@ -4,13 +4,19 @@ import { logger } from '../context';
 import { CSRF_IGNORE_HTTP_METHODS } from '../constants';
 import { forbidden } from '@viron/lib';
 
+const escapeRegExp = (str: string): string =>
+  str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export const csrf = (options: ConfigCsrf): RequestHandler => {
   logger.info('Use middlwares#csrf. %O', options);
   // allowOriginsに *.examle.com のようなワイルドカードを指定可能にするために正規表現を生成
+  // ワイルドカード以外の文字は正規表現のメタ文字として解釈されないようエスケープする
   const regExps = options.allowOrigins.map((allowOrigin) => {
     return {
       allowOrigin: allowOrigin,
-      re: new RegExp(`^${allowOrigin.replace(/\*/g, '.*')}$`),
+      re: new RegExp(
+        `^${allowOrigin.split('*').map(escapeRegExp).join('.*')}$`
+      ),
     };
   });
   const match = (

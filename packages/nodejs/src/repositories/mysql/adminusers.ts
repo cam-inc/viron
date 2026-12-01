@@ -77,6 +77,13 @@ export const findOne = async (
   return doc ? (doc.toJSON() as domainsAdminUser.AdminUser) : null;
 };
 
+export const findOldest =
+  async (): Promise<domainsAdminUser.AdminUser | null> => {
+    const model = getModel();
+    const doc = await model.findOne({ order: [['id', 'ASC']] });
+    return doc ? (doc.toJSON() as domainsAdminUser.AdminUser) : null;
+  };
+
 export const count = async (
   conditions: WhereOptionsWithUserIds = {}
 ): Promise<number> => {
