@@ -275,6 +275,12 @@ export async function findOneWithCredentialByEmail(
   return formatWithCredential(user, roleIds);
 }
 
+// 最初に作成された1件を取得
+export const findOldest = async (): Promise<AdminUser | null> => {
+  const repository = repositoryContainer.getAdminUserRepository();
+  return await repository.findOldest();
+};
+
 // 件数取得
 export const count = async (): Promise<number> => {
   const repository = repositoryContainer.getAdminUserRepository();

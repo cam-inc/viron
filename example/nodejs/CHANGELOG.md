@@ -1,5 +1,13 @@
 # @viron/example-nodejs
 
+## 1.2.1
+
+### Patch Changes
+
+- b1edcd0: Escape special characters in csrf allowOrigins patterns
+- Updated dependencies
+  - @viron/lib@2.6.6
+
 ## 1.2.0
 
 ### Minor Changes

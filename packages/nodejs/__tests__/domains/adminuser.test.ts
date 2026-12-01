@@ -3,14 +3,13 @@ import sinon from 'sinon';
 import mongoose from 'mongoose';
 import {
   AdminUser,
-  AdminUserCreateAttributes,
   AdminUserCreatePayload,
-  AdminUserUpdateAttributes,
   AdminUserUpdatePayload,
   count,
   createOneWithCredential,
   findOneById,
   findOneByEmail,
+  findOldest,
   list,
   removeOneById,
   updateOneById,
@@ -18,17 +17,16 @@ import {
 import * as domainsAdminUser from '../../src/domains/adminuser';
 import * as domainsAdminrole from '../../src/domains/adminrole';
 import { genPasswordHash } from '../../src/helpers';
-import { Repository, repositoryContainer } from '../../src/repositories';
+import {
+  AdminUserRepository,
+  repositoryContainer,
+} from '../../src/repositories';
 import { adminUserNotFound } from '../../src/errors';
 
 describe('domains/adminuser', () => {
   const sandbox = sinon.createSandbox();
 
-  let repository: Repository<
-    AdminUser,
-    AdminUserCreateAttributes,
-    AdminUserUpdateAttributes
-  >;
+  let repository: AdminUserRepository;
 
   beforeAll(() => {
     repository = repositoryContainer.getAdminUserRepository();
@@ -343,6 +341,30 @@ describe('domains/adminuser', () => {
 
       const user = await findOneByEmail(email);
       assert.strictEqual(user, null);
+    });
+  });
+
+  describe('findOldest', () => {
+    it('Get the oldest record', async () => {
+      const adminUser = {
+        id: '1',
+        email: 'test@example.com',
+        password: null,
+        salt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      sandbox.stub(repository, 'findOldest').resolves(adminUser);
+
+      const result = await findOldest();
+      assert.deepStrictEqual(result, adminUser);
+    });
+
+    it('Return null when no record exists', async () => {
+      sandbox.stub(repository, 'findOldest').resolves(null);
+
+      const result = await findOldest();
+      assert.strictEqual(result, null);
     });
   });
 

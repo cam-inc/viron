@@ -79,6 +79,15 @@ export interface Repository<Entity, CreateAttributes, UpdateAttributes> {
   removeOneById: (id: string) => Promise<void>;
 }
 
+export interface AdminUserRepository
+  extends Repository<
+    domainsAdminUser.AdminUser,
+    domainsAdminUser.AdminUserCreateAttributes,
+    domainsAdminUser.AdminUserUpdateAttributes
+  > {
+  findOldest: () => Promise<domainsAdminUser.AdminUser | null>;
+}
+
 export class RepositoryContainer {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   repositories!: any;
@@ -213,12 +222,8 @@ export class RepositoryContainer {
     return this.get('auditLogs');
   }
 
-  getAdminUserRepository(): Repository<
-    domainsAdminUser.AdminUser,
-    domainsAdminUser.AdminUserCreateAttributes,
-    domainsAdminUser.AdminUserUpdateAttributes
-  > {
-    return this.get('adminUsers');
+  getAdminUserRepository(): AdminUserRepository {
+    return this.get('adminUsers') as AdminUserRepository;
   }
 
   getAdminUserSsoTokenRepository(): Repository<
