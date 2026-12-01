@@ -1,6 +1,6 @@
 {
   "name": "@viron/example-nodejs",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "A toolkit to speedily build a viron api server",
   "main": "dist/server.js",
   "dependencies": {
