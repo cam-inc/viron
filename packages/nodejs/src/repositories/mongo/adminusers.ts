@@ -88,6 +88,13 @@ export const findOne = async (
   return doc ? doc.toJSON() : null;
 };
 
+export const findOldest =
+  async (): Promise<domainsAdminUser.AdminUser | null> => {
+    const model = getModel();
+    const doc = await model.findOne({}, null, { sort: { _id: 1 } });
+    return doc ? doc.toJSON() : null;
+  };
+
 export const count = async (
   conditions: FilterQueryWithUserIds = {}
 ): Promise<number> => {

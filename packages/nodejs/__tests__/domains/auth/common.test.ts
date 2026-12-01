@@ -19,6 +19,8 @@ const mockCreateOneWithCredentialAdminUser = sinon.stub(
   'createOneWithCredential'
 );
 const mockCount = sinon.stub(domainsAdminUser, 'count');
+const mockFindOldest = sinon.stub(domainsAdminUser, 'findOldest');
+const mockRemoveOneById = sinon.stub(domainsAdminUser, 'removeOneById');
 const mockCreateOneSsoToken = sinon.stub(domainsAdminUserSsoToken, 'createOne');
 const mockAddRoleForUser = sinon.stub(domainsAdminRole, 'addRoleForUser');
 
@@ -34,6 +36,10 @@ describe('Auth Common Functions', () => {
         id: '1',
         email: 'admin@example.com',
       } as domainsAdminUser.AdminUserWithCredential);
+      mockFindOldest.resolves({
+        id: '1',
+        email: 'admin@example.com',
+      } as domainsAdminUser.AdminUser);
       mockCreateOneSsoToken.resolves(
         {} as domainsAdminUserSsoToken.AdminUserSsoToken
       );
@@ -68,6 +74,7 @@ describe('Auth Common Functions', () => {
         mockCreateOneWithCredentialAdminUser.calledWith(adminUserPayload)
       ).toBe(true);
       //   expect(mockCreateOneSsoToken.calledWith(adminUserPayload)).toBe(true);
+      expect(mockRemoveOneById.called).toBe(false);
       expect(mockAddRoleForUser.calledWith('1', ADMIN_ROLE.SUPER)).toBe(true);
     });
 
@@ -102,6 +109,82 @@ describe('Auth Common Functions', () => {
       expect(mockCreateOneWithCredentialAdminUser.called).toBe(false);
       expect(mockCreateOneSsoToken.called).toBe(false);
       expect(mockAddRoleForUser.called).toBe(false);
+    });
+  });
+
+  describe('createFirstAdminUser when another user was created first', () => {
+    it('should remove the created user and return null', async () => {
+      mockCount.resolves(0);
+      mockCreateOneWithCredentialAdminUser.resolves({
+        id: '2',
+        email: 'admin2@example.com',
+      } as domainsAdminUser.AdminUserWithCredential);
+      mockFindOldest.resolves({
+        id: '1',
+        email: 'admin1@example.com',
+      } as domainsAdminUser.AdminUser);
+      mockRemoveOneById.resolves();
+
+      const adminUserSsoTokenPayload: domainsAdminUserSsoToken.AdminUserSsoTokenCreatePayload =
+        {
+          idToken: 'token',
+          authType: AUTH_TYPE.OIDC,
+          userId: '',
+          provider: 'provider',
+          clientId: 'clientId',
+          accessToken: 'accessToken',
+          expiryDate: 1234567890,
+          refreshToken: 'refreshToken',
+          tokenType: 'tokenType',
+        };
+
+      const result = await createFirstAdminUser(
+        AUTH_TYPE.OIDC,
+        { email: 'admin2@example.com' },
+        adminUserSsoTokenPayload
+      );
+
+      expect(result).toBeNull();
+      expect(mockRemoveOneById.calledOnceWith('2')).toBe(true);
+      expect(mockCreateOneSsoToken.called).toBe(false);
+      expect(mockAddRoleForUser.called).toBe(false);
+    });
+  });
+
+  describe('createFirstAdminUser called concurrently', () => {
+    it('should create only one admin user', async () => {
+      let numberOfUsers = 0;
+      mockCount.callsFake(async () => numberOfUsers);
+      mockCreateOneWithCredentialAdminUser.callsFake(async (payload) => {
+        numberOfUsers++;
+        return {
+          id: `${numberOfUsers}`,
+          email: payload.email,
+        } as domainsAdminUser.AdminUserWithCredential;
+      });
+      mockFindOldest.resolves({
+        id: '1',
+        email: 'admin1@example.com',
+      } as domainsAdminUser.AdminUser);
+      mockAddRoleForUser.resolves(true);
+
+      const results = await Promise.all([
+        createFirstAdminUser(AUTH_TYPE.EMAIL, {
+          email: 'admin1@example.com',
+          password: 'password',
+        }),
+        createFirstAdminUser(AUTH_TYPE.EMAIL, {
+          email: 'admin2@example.com',
+          password: 'password',
+        }),
+      ]);
+
+      expect(results[0]).toEqual({ id: '1', email: 'admin1@example.com' });
+      expect(results[1]).toBeNull();
+      expect(mockCreateOneWithCredentialAdminUser.calledOnce).toBe(true);
+      expect(mockAddRoleForUser.calledOnceWith('1', ADMIN_ROLE.SUPER)).toBe(
+        true
+      );
     });
   });
 
