@@ -15,12 +15,12 @@ import {
 import {
   findOneWithCredentialByEmail,
   createOne,
-  AdminUser,
-  AdminUserCreateAttributes,
-  AdminUserUpdateAttributes,
   createOneWithCredential,
 } from '../../../src/domains/adminuser';
-import { Repository, repositoryContainer } from '../../../src/repositories';
+import {
+  AdminUserRepository,
+  repositoryContainer,
+} from '../../../src/repositories';
 import { addRoleForUser, listRoles } from '../../../src/domains/adminrole';
 import { ADMIN_ROLE, AUTH_PROVIDER, AUTH_TYPE } from '../../../src/constants';
 import jwt, { TokenExpiredError } from 'jsonwebtoken';
@@ -41,11 +41,7 @@ describe('domains/auth/oidc', () => {
     additionalScopes: [],
   };
 
-  let repository: Repository<
-    AdminUser,
-    AdminUserCreateAttributes,
-    AdminUserUpdateAttributes
-  >;
+  let repository: AdminUserRepository;
 
   beforeAll(() => {
     repository = repositoryContainer.getAdminUserRepository();
@@ -436,6 +432,12 @@ describe('domains/auth/oidc', () => {
         callback: callbackStub,
       } as unknown as Client;
       sandbox.stub(repository, 'count').withArgs().resolves(0);
+      // 他のテストで作成されたユーザーの影響を受けないよう、作成したユーザーを最古のユーザーとして返す
+      sandbox.stub(repository, 'findOldest').callsFake(() =>
+        repository.findOne({
+          email: mockTokenSet.claims().email as string,
+        })
+      );
 
       // テスト対象の関数を呼び出し
       const result = await domainAuthOidc.signinOidc(
@@ -939,6 +941,133 @@ describe('domains/auth/oidc', () => {
       }
       const roleIds = await listRoles(actual?.id);
       assert.strictEqual(roleIds[0], ADMIN_ROLE.VIEWER);
+    });
+
+    describe('multipleAuthUser=falseで登録済みSSOトークンがある場合の再ログイン', () => {
+      const config = {
+        ...defaultConfig,
+        userHostedDomains: ['example.com'],
+      };
+
+      // 登録済みユーザーとSSOトークンを作成し、指定したaud/azpのIDトークンでサインインする
+      const signinWithRegisteredSsoToken = async (
+        email: string,
+        registeredClientId: string,
+        claims: Pick<IdTokenClaims, 'aud' | 'azp'>
+      ): Promise<string> => {
+        const mockTokenSet = {
+          access_token: 'xxxxx',
+          id_token: 'yyyyy',
+          claims: (): IdTokenClaims => ({
+            email,
+            sub: 'sub',
+            exp: 1737455830,
+            iat: 1737455830,
+            iss: 'iss',
+            ...claims,
+          }),
+          token_type: 'Bearer',
+          expired: (): boolean => false,
+        };
+        const mockClient = {
+          callback: sandbox.stub().resolves(mockTokenSet),
+        } as unknown as Client;
+
+        const registeredUser = await createOneWithCredential({ email });
+        await addRoleForUser(registeredUser.id, ADMIN_ROLE.VIEWER);
+        await createOneSsoToken({
+          authType: AUTH_TYPE.OIDC,
+          userId: registeredUser.id,
+          clientId: registeredClientId,
+          provider: AUTH_PROVIDER.CUSTOM,
+          accessToken: 'xxxxx',
+          expiryDate: 1737455830,
+          idToken: 'yyyyy',
+          refreshToken: 'zzzzz',
+          tokenType: 'Bearer',
+        } as AdminUserSsoToken);
+
+        return domainAuthOidc.signinOidc(
+          {} as http.IncomingMessage,
+          mockClient,
+          codeVerifier,
+          redirectUri,
+          params,
+          config,
+          false
+        );
+      };
+
+      it('audが文字列で登録済みSSOトークンと同じクライアントの場合は成功する', async () => {
+        const token = await signinWithRegisteredSsoToken(
+          'aud-string@example.com',
+          'client-a',
+          { aud: 'client-a' }
+        );
+        assert.strictEqual(typeof token, 'string');
+      });
+
+      it('audが文字列で登録済みSSOトークンと異なるクライアントの場合は失敗する', async () => {
+        await assert.rejects(
+          signinWithRegisteredSsoToken(
+            'aud-string-mismatch@example.com',
+            'client-b',
+            { aud: 'client-a' }
+          ),
+          signinFailed()
+        );
+      });
+
+      it('audが要素1つの配列で登録済みSSOトークンと同じクライアントの場合は成功する', async () => {
+        const token = await signinWithRegisteredSsoToken(
+          'aud-single-array@example.com',
+          'client-a',
+          { aud: ['client-a'] }
+        );
+        assert.strictEqual(typeof token, 'string');
+      });
+
+      it('audが複数でazpが登録済みSSOトークンと同じクライアントの場合は成功する', async () => {
+        const token = await signinWithRegisteredSsoToken(
+          'aud-multiple-azp@example.com',
+          'client-a',
+          { aud: ['client-a', 'client-b'], azp: 'client-a' }
+        );
+        assert.strictEqual(typeof token, 'string');
+      });
+
+      it('audが複数で登録済みSSOトークンがazpと異なるクライアントの場合は失敗する', async () => {
+        await assert.rejects(
+          signinWithRegisteredSsoToken(
+            'aud-multiple-azp-mismatch@example.com',
+            'client-b',
+            { aud: ['client-a', 'client-b'], azp: 'client-a' }
+          ),
+          signinFailed()
+        );
+      });
+
+      it('audが複数でazpがない場合は失敗する', async () => {
+        await assert.rejects(
+          signinWithRegisteredSsoToken(
+            'aud-multiple-no-azp@example.com',
+            'client-a',
+            { aud: ['client-a', 'client-b'] }
+          ),
+          invalidOidcIdToken()
+        );
+      });
+
+      it('audが空の配列でazpがない場合は失敗する', async () => {
+        await assert.rejects(
+          signinWithRegisteredSsoToken(
+            'aud-empty-array@example.com',
+            'client-a',
+            { aud: [] }
+          ),
+          invalidOidcIdToken()
+        );
+      });
     });
   });
 
