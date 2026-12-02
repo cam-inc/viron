@@ -15,12 +15,12 @@ import {
 import {
   findOneWithCredentialByEmail,
   createOne,
-  AdminUser,
-  AdminUserCreateAttributes,
-  AdminUserUpdateAttributes,
   createOneWithCredential,
 } from '../../../src/domains/adminuser';
-import { Repository, repositoryContainer } from '../../../src/repositories';
+import {
+  AdminUserRepository,
+  repositoryContainer,
+} from '../../../src/repositories';
 import { addRoleForUser, listRoles } from '../../../src/domains/adminrole';
 import { ADMIN_ROLE, AUTH_PROVIDER, AUTH_TYPE } from '../../../src/constants';
 import jwt, { TokenExpiredError } from 'jsonwebtoken';
@@ -41,11 +41,7 @@ describe('domains/auth/oidc', () => {
     additionalScopes: [],
   };
 
-  let repository: Repository<
-    AdminUser,
-    AdminUserCreateAttributes,
-    AdminUserUpdateAttributes
-  >;
+  let repository: AdminUserRepository;
 
   beforeAll(() => {
     repository = repositoryContainer.getAdminUserRepository();
@@ -436,6 +432,12 @@ describe('domains/auth/oidc', () => {
         callback: callbackStub,
       } as unknown as Client;
       sandbox.stub(repository, 'count').withArgs().resolves(0);
+      // 他のテストで作成されたユーザーの影響を受けないよう、作成したユーザーを最古のユーザーとして返す
+      sandbox.stub(repository, 'findOldest').callsFake(() =>
+        repository.findOne({
+          email: mockTokenSet.claims().email as string,
+        })
+      );
 
       // テスト対象の関数を呼び出し
       const result = await domainAuthOidc.signinOidc(
