@@ -1,5 +1,11 @@
 # @viron/nodejs
 
+## 2.6.7
+
+### Patch Changes
+
+- Determine the client of the OIDC ID token from azp or a single aud value when comparing with registered SSO tokens
+
 ## 2.6.6
 
 ### Patch Changes
