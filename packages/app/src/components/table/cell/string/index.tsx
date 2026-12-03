@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Props as BaseProps } from '@/components';
 import { Schema } from '@/types/oas';
-import { isSafeUrl } from '@/utils/url';
+import { isLinkableUrl } from '@/utils/url';
 
 export type Props = BaseProps & {
   schema: Schema;
@@ -11,7 +11,7 @@ const CellForTypeString: React.FC<Props> = ({ schema, value }) => {
   const content = useMemo<JSX.Element>(() => {
     switch (schema.format) {
       case 'uri':
-        if (!isSafeUrl(value, ['http:', 'https:', 'mailto:'])) {
+        if (!isLinkableUrl(value)) {
           return <div className="text-sm">{value}</div>;
         }
         return (
