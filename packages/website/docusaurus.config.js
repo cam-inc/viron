@@ -103,6 +103,10 @@ module.exports = {
               label: "License",
               href: "https://github.com/cam-inc/viron/blob/develop/LICENSE",
             },
+            {
+              label: "Privacy Policy",
+              href: "https://cam-inc.co.jp/p/privacy",
+            },
           ],
         },
       ],
