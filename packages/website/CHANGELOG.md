@@ -1,5 +1,11 @@
 # @viron/website
 
+## 0.5.1
+
+### Patch Changes
+
+- 289fbed8: Add a Privacy Policy link to the website footer.
+
 ## 0.5.0
 
 ### Minor Changes
