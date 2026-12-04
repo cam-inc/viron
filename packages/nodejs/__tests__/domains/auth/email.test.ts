@@ -84,7 +84,7 @@ describe('signinEmail', () => {
     const password = 'wrongpassword';
 
     sandbox
-      .stub(domainsAdminUser, 'findOneByEmail')
+      .stub(domainsAdminUser, 'findOneWithCredentialByEmail')
       .withArgs(email)
       .resolves({
         id: '1',

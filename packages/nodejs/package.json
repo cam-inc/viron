@@ -1,6 +1,6 @@
 {
   "name": "@viron/lib",
-  "version": "2.6.6",
+  "version": "2.6.7",
   "scripts": {
     "prebuild": "npm run clean",
     "build": "tsc --project tsconfig.json && cp -fr src/openapi dist/",

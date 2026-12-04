@@ -1,5 +1,11 @@
 import jwt, { Algorithm, JwtPayload, TokenExpiredError } from 'jsonwebtoken';
-import { Issuer, generators, Client, CallbackParamsType } from 'openid-client';
+import {
+  Issuer,
+  generators,
+  Client,
+  CallbackParamsType,
+  IdTokenClaims,
+} from 'openid-client';
 import { getDebug } from '../../logging';
 import { signJwt } from './jwt';
 const debug = getDebug('domains:auth:oidc');
@@ -136,6 +142,40 @@ export const getOidcAuthorizationUrl = async (
   return authorizationUrl;
 };
 
+// IDトークンの発行先クライアントIDを取得
+//
+// OpenID Connect Core 1.0 の定義
+// - aud: IDトークンの受け取りを許可されたクライアントの一覧。文字列または配列で、配列の順序に意味はない
+// - azp: IDトークンの発行先クライアント。発行先のクライアントIDが入る
+// IDトークン検証手順 (3.1.3.7) では、aud が複数の場合は azp があることを確認し (SHOULD)、
+// azp がある場合はそれが自身のクライアントIDであることを確認する (SHOULD) とされている
+//
+// openid-client はこの2つを必須として扱っており、client.callback() の中で以下を検証済み
+// - aud が複数で azp がない場合はエラー
+// - azp がある場合は client_id と一致しなければエラー
+// - aud に client_id が含まれなければエラー
+// ただし仕様上は SHOULD のため、ライブラリの挙動に依存せずここでも発行先を特定できない場合はエラーとする
+//
+// 発行先の判定
+// - azp がある場合: azp
+// - aud が文字列の場合: aud
+// - aud が要素1つの配列の場合: その要素
+// - aud が複数 (または空) の配列で azp がない場合: 発行先を特定できないためエラー
+//   (先頭の要素などを発行先とみなす根拠はなく、aud に含まれるかどうかでは発行先が同じかを判定できない)
+const getIdTokenClientId = (claims: IdTokenClaims): string => {
+  if (claims.azp) {
+    return claims.azp;
+  }
+  if (Array.isArray(claims.aud)) {
+    if (claims.aud.length !== 1) {
+      debug('signinOidc cannot determine client id. aud: %o', claims.aud);
+      throw invalidOidcIdToken();
+    }
+    return claims.aud[0];
+  }
+  return claims.aud;
+};
+
 // Oidcサインイン
 export const signinOidc = async (
   req: http.IncomingMessage,
@@ -235,9 +275,11 @@ export const signinOidc = async (
       }
       // userIdで登録済みSSOトークン情報を取得
       const ssoTokens = await findSsoTokens({ userId: adminUser.id });
+      // 今回のIDトークンの発行先クライアントID
+      const idTokenClientId = getIdTokenClientId(claims);
       for (const st of ssoTokens.list) {
         // 今回のclientIDと違うSSOトークンがある場合はエラー
-        if (st.clientId !== claims.aud) {
+        if (st.clientId !== idTokenClientId) {
           console.error('signinFailed clientId already');
           throw signinFailed();
         }
