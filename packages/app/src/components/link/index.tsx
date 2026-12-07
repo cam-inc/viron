@@ -2,10 +2,13 @@
 import { Link as I18nextLink } from 'gatsby-plugin-react-i18next';
 import React, { ComponentProps, forwardRef } from 'react';
 import { Props as BaseProps } from '@/components';
+import { isLinkableURL } from '@/utils/url';
 
 type Props = BaseProps &
   Pick<ComponentProps<typeof I18nextLink>, 'to' | 'language'>;
 
+// Paths starting with `/` navigate within the app. Values that must not be treated as app paths
+// (e.g. API response data in table cells) should be rendered with a plain `<a>` instead.
 const Link = forwardRef<HTMLAnchorElement, Props>(
   ({ className = '', to, language, children, ...props }, ref) => {
     const isInternal = /^\/(?!\/)/.test(to);
@@ -23,9 +26,16 @@ const Link = forwardRef<HTMLAnchorElement, Props>(
           {children}
         </I18nextLink>
       );
-    } else {
+    } else if (isLinkableURL(to)) {
       return (
         <a href={to} className={className} target="_blank" ref={ref} {...props}>
+          {children}
+        </a>
+      );
+    } else {
+      // Not an http, https or mailto URL: render without href so it is not a navigable link.
+      return (
+        <a className={className} ref={ref} {...props}>
           {children}
         </a>
       );
