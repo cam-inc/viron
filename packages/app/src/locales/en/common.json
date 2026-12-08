@@ -79,14 +79,9 @@
   },
   "endpointEditButtonLabel": "Edit",
   "endpointInformationButtonLabel": "Information",
-  "endpointQRCodeShareButtonLabel": "QR Code",
   "removeEndpointButtonLabel": "Remove",
   "endpointInformation": {
     "title": "Information"
-  },
-  "endpointQRCodeShare": {
-    "title": "QR Code",
-    "copyUrlButtonLabel": "Copy URL"
   },
   "internalPagePaths": {
     "root": "Top",

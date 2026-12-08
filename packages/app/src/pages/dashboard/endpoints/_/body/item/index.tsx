@@ -2,7 +2,6 @@ import {
   EllipsisVerticalIcon,
   PencilIcon,
   InfoIcon,
-  QrCodeIcon,
   TrashIcon,
   ChevronRightIcon,
 } from 'lucide-react';
@@ -31,7 +30,6 @@ import { Authentication, Endpoint } from '@/types';
 import { Document } from '@/types/oas';
 import EditEndpoint from './edit';
 import Info from './info';
-import Qrcode from './qrcode';
 import Signin from './signin/';
 import Signout, { Props as SignoutProps } from './signout/';
 import Thumbnail from './thumbnail/';
@@ -119,7 +117,6 @@ const _Item: React.FC<{
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [infoDialogOpen, setInfoDialogOpen] = useState(false);
-  const [qrcodeDialogOpen, setQrcodeDialogOpen] = useState(false);
 
   const handleRemoveClick = useCallback(() => {
     removeEndpoint(endpoint.id);
@@ -162,10 +159,6 @@ const _Item: React.FC<{
                 <DropdownMenuItem onSelect={() => setInfoDialogOpen(true)}>
                   <InfoIcon />
                   {t('endpointInformationButtonLabel')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setQrcodeDialogOpen(true)}>
-                  <QrCodeIcon />
-                  {t('endpointQRCodeShareButtonLabel')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleRemoveClick}>
                   <TrashIcon />
@@ -216,9 +209,6 @@ const _Item: React.FC<{
       </Dialog>
       <Dialog open={infoDialogOpen} onOpenChange={setInfoDialogOpen}>
         <Info endpoint={endpoint} document={document || undefined} />
-      </Dialog>
-      <Dialog open={qrcodeDialogOpen} onOpenChange={setQrcodeDialogOpen}>
-        <Qrcode endpoint={endpoint} />
       </Dialog>
     </>
   );
