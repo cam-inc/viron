@@ -1,4 +1,4 @@
-FROM node:24.22.3
+FROM node:24.24.0
 
 # 環境変数の設定
 USER node
