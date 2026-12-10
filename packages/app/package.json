@@ -65,7 +65,7 @@
     "classnames": "^2.2.6",
     "clsx": "^2.1.1",
     "color-blend": "^3.0.1",
-    "gatsby": "^5.11.0",
+    "gatsby": "^5.16.1",
     "gatsby-plugin-alias-imports": "^1.0.5",
     "gatsby-plugin-lodash": "^6.11.0",
     "gatsby-plugin-page-creator": "^5.11.0",
