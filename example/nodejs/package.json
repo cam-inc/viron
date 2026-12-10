@@ -25,7 +25,7 @@
     "openid-client": "^4.7.4",
     "pino": "^7.6.4",
     "pino-http": "^6.6.0",
-    "sanitize-html": "^2.14.0",
+    "sanitize-html": "^2.18.1",
     "sequelize": "^6.5.0",
     "uuid": "^8.3.2"
   },
